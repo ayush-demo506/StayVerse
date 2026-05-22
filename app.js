@@ -155,26 +155,32 @@ app.use((err, req, res, next) => {
     res.status(statusCode).render('error.ejs' ,{message});
 });
 
-// Start server only after DB is connected
-const startServer = () => {
-    let attempts = 0;
-    const maxAttempts = 60; // 30 seconds with 500ms intervals
-    
-    const checkConnection = setInterval(() => {
-        attempts++;
-        if (mongoose.connection.readyState === 1) {
-            clearInterval(checkConnection);
-            app.listen(8080, () => {
-                console.log('Server is running on port 8080');
-                console.log('Database connection established');
-            });
-        } else if (attempts >= maxAttempts) {
-            clearInterval(checkConnection);
-            console.error('Failed to connect to database within 30 seconds');
-            process.exit(1);
-        }
-    }, 500);
-};
+// Export app for Vercel
+module.exports = app;
 
-startServer();
+// Start server only after DB is connected (for local development)
+if (process.env.NODE_ENV !== 'production') {
+    const startServer = () => {
+        let attempts = 0;
+        const maxAttempts = 60; // 30 seconds with 500ms intervals
+        
+        const checkConnection = setInterval(() => {
+            attempts++;
+            if (mongoose.connection.readyState === 1) {
+                clearInterval(checkConnection);
+                const PORT = process.env.PORT || 8080;
+                app.listen(PORT, () => {
+                    console.log(`Server is running on port ${PORT}`);
+                    console.log('Database connection established');
+                });
+            } else if (attempts >= maxAttempts) {
+                clearInterval(checkConnection);
+                console.error('Failed to connect to database within 30 seconds');
+                process.exit(1);
+            }
+        }, 500);
+    };
+
+    startServer();
+}
 
